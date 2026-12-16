@@ -2,6 +2,8 @@
 
 Mindmap runs on your Docker host. The browser editor and Linux terminal client share the same saved maps. The app loads its interface and assets from the host, uses no third-party services, and contacts a Git server only when you explicitly push versions to a configured remote.
 
+See [Features and requirements](REQUIREMENTS.md) for the project’s supported behavior and verification notes.
+
 ## Run with Docker Compose
 
 1. Copy `.env.example` to `.env`. Set `MINDMAP_USER` and `MINDMAP_PASSWORD_B64` to your chosen credentials. To encode your password in Bash, run:
