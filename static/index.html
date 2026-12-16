@@ -8,7 +8,7 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <aside class="sidebar">
+  <aside class="sidebar" id="map-sidebar">
     <div class="brand"><span aria-hidden="true">✣</span> Mindmap</div>
     <button id="new" class="primary">＋ New map</button>
     <div class="side-label">YOUR MAPS</div>
@@ -21,6 +21,9 @@
   </aside>
   <main>
     <header>
+      <!-- Keep the toggle reachable when the map sidebar is hidden. -->
+      <button id="sidebar-toggle" type="button" aria-controls="map-sidebar" aria-expanded="true"
+              aria-label="Collapse sidebar" title="Collapse sidebar">«</button>
       <input id="title" maxlength="160" aria-label="Map title" placeholder="Untitled map">
       <span id="status" role="status">Loading…</span>
       <button id="save">Save</button>
