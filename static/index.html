@@ -24,7 +24,17 @@
       <input id="title" maxlength="160" aria-label="Map title" placeholder="Untitled map">
       <span id="status" role="status">Loading…</span>
       <button id="save">Save</button>
-      <button id="delete-map" title="Delete map" aria-label="Delete map">⋯</button>
+      <!-- Expose map actions together while keeping frequently used shortcuts. -->
+      <div id="map-options">
+        <button id="map-options-toggle" type="button" title="Map options" aria-label="Map options"
+                aria-expanded="false" aria-controls="map-options-panel" disabled>⋯</button>
+        <div id="map-options-panel" role="group" aria-label="Map options" hidden>
+          <button type="button" data-action="save">Save</button>
+          <button type="button" data-action="export">Export JSON</button>
+          <button type="button" data-action="history">Version history</button>
+          <button type="button" id="delete-map">Delete map</button>
+        </div>
+      </div>
     </header>
     <div class="tools" role="toolbar" aria-label="Map editing tools">
       <button id="add" title="Add topic (Insert)">＋ Topic</button>

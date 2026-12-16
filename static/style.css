@@ -24,6 +24,11 @@ header { background: white; display: flex; align-items: center; gap: 10px; paddi
 #title:hover, #title:focus { border-color: #d9d7eb; }
 #status { font-size: 12px; color: #5c6279; }
 #status[data-error=true] { color: #ab284a; }
+/* Anchor the action panel to the header button and keep it above the canvas. */
+#map-options { position: relative; z-index: 2; }
+#map-options-panel { position: absolute; top: calc(100% + 6px); right: 0; width: max-content; min-width: 160px; padding: 4px; background: white; border: 1px solid #e2e4ef; border-radius: 10px; box-shadow: 0 3px 16px #2525401f; }
+#map-options-panel button { display: block; width: 100%; text-align: left; border-color: transparent; }
+#delete-map { color: #ab284a; border-top: 1px solid #e2e4ef; border-radius: 0 0 6px 6px; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 9px 15px; border-bottom: 1px solid #e5e7f1; background: #fbfbfe; }
 .tools label { display: inline-flex; align-items: center; gap: 5px; padding: 0 3px; font-size: 12px; }
 input[type=color] { border: 1px solid #e2e4ef; background: white; border-radius: 7px; width: 32px; height: 32px; cursor: pointer; }
