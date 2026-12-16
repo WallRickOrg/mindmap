@@ -564,6 +564,11 @@ viewport.addEventListener("contextmenu", event => {
 document.addEventListener("pointerdown", event => {
   if (!topicActions.hidden && !topicActions.contains(event.target)) closeTopicActions();
 });
+// Safari can blur the focused menu item when another button is pressed.
+// Keep focus until click runs so focusout cannot hide the action under the pointer.
+topicActions.addEventListener("mousedown", event => {
+  if (event.button === 0 && event.target.closest("button")) event.preventDefault();
+});
 topicActions.addEventListener("focusout", event => {
   if (!topicActions.contains(event.relatedTarget)) closeTopicActions();
 });
