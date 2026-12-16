@@ -49,6 +49,7 @@
       <label>Fill <input id="fill" type="color" value="#ded8ff"></label>
       <label>Text <input id="color" type="color" value="#172033"></label>
       <button id="connect" aria-pressed="false">Connect</button>
+      <button id="disconnect" hidden>Disconnect</button>
       <button id="attach">Attach file</button>
       <button id="toggle-branch">Collapse</button>
       <button id="undo" title="Undo (Ctrl+Z)">↶</button>
@@ -72,7 +73,7 @@
     <button type="button" data-action="add">Add topic</button>
     <button type="button" id="topic-branch" data-action="child">Add branch</button>
     <button type="button" id="topic-connect" data-action="connect">Connect</button>
-    <button type="button" id="topic-disconnect" hidden>Disconnect</button>
+    <button type="button" id="topic-disconnect" data-action="disconnect" hidden>Disconnect</button>
     <button type="button" id="topic-attach" data-action="attach">Attach file</button>
     <button type="button" id="topic-delete">Delete topic</button>
   </div>

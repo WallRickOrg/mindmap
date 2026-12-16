@@ -321,6 +321,7 @@ function refreshTools() {
   for (const id of ["child", "connect", "toggle-branch"]) $(id).disabled = !node || switchBusy;
   $("toggle-branch").textContent = node?.collapsed ? "Expand" : "Collapse";
   $("connect").setAttribute("aria-pressed", Boolean(connecting));
+  $("disconnect").hidden = switchBusy || !canDisconnectSelection();
   $("undo").disabled = !undo.length || switchBusy;
   $("redo").disabled = !redo.length || switchBusy;
 }
@@ -400,6 +401,10 @@ function connectSelection() {
 
 function isSelectedConnection(edge) {
   return selection.has(edge.source) && selection.has(edge.target);
+}
+
+function canDisconnectSelection() {
+  return selection.size > 1 && doc.edges.some(isSelectedConnection);
 }
 
 function disconnectSelection() {
@@ -536,7 +541,7 @@ function showTopicActions(id, x, y) {
   repaint();
   const multiple = selection.size > 1;
   for (const action of ["topic-edit", "topic-branch", "topic-attach"]) $(action).hidden = multiple;
-  $("topic-disconnect").hidden = !multiple || !doc.edges.some(isSelectedConnection);
+  $("topic-disconnect").hidden = !canDisconnectSelection();
   $("topic-delete").textContent = multiple ? `Delete ${selection.size} topics` : "Delete topic";
   topicActions.hidden = false;
   topicActions.style.left = Math.max(0, Math.min(x, window.innerWidth - topicActions.offsetWidth)) + "px";
@@ -574,8 +579,6 @@ topicActions.addEventListener("click", event => {
   closeTopicActions(true);
   if (button.id === "topic-edit") editTopic(selected);
   else if (button.id === "topic-delete") deleteTopic();
-  else if (button.id === "topic-connect" && selection.size > 1) connectSelection();
-  else if (button.id === "topic-disconnect") disconnectSelection();
   else $(button.dataset.action).click();
 });
 
@@ -638,10 +641,19 @@ $("save").onclick = run(flush);
 $("add").onclick = () => addTopic({edit: true});
 $("child").onclick = () => addTopic({parent: selected, edit: true});
 $("connect").onclick = () => {
+  // An existing selection supplies both endpoints. One topic still starts
+  // the original two-click workflow for adding or editing a labeled link.
+  if (selection.size > 1) {
+    connecting = null;
+    connectSelection();
+    repaint();
+    return;
+  }
   connecting = connecting ? null : selected;
   status(connecting ? "Select a second topic" : saved === generation ? "Saved" : "Unsaved");
   repaint();
 };
+$("disconnect").onclick = disconnectSelection;
 $("toggle-branch").onclick = () => {
   const node = findNode(selected);
   if (node) replaceNode(node.id, {collapsed: !node.collapsed});
