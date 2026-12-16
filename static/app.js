@@ -370,21 +370,42 @@ function deleteTopic() {
   apply({...doc, nodes, edges});
 }
 
-// Link each consecutive pair once, preserving existing directions and labels.
+// Keep existing directions and labels, and expand sources so the requested
+// links are visible immediately, just as when adding a branch.
 function connectSelection() {
   const ids = [...selection];
-  const existing = new Set(doc.edges.map(edge => `${edge.source}:${edge.target}`));
+  const existing = new Map(doc.edges.map(edge => [`${edge.source}:${edge.target}`, edge]));
+  const sources = new Set();
   const edges = [];
   for (let i = 1; i < ids.length; i++) {
     const source = ids[i - 1], target = ids[i];
-    if (!existing.has(`${source}:${target}`) && !existing.has(`${target}:${source}`)) {
-      edges.push({source, target, label: ""});
-    }
+    const link = existing.get(`${source}:${target}`) || existing.get(`${target}:${source}`);
+    sources.add(link?.source ?? source);
+    if (!link) edges.push({source, target, label: ""});
   }
   if (doc.edges.length + edges.length > 60000) {
     status("This map already has too many connections to link the selection", true);
-  } else if (edges.length) apply({...doc, edges: [...doc.edges, ...edges]});
-  else status("The selected topics are already connected");
+    return;
+  }
+  const expand = doc.nodes.some(node => node.collapsed && sources.has(node.id));
+  if (!expand && !edges.length) {
+    status("The selected topics are already connected");
+    return;
+  }
+  const nodes = expand ? doc.nodes.map(node => (
+    node.collapsed && sources.has(node.id) ? {...node, collapsed: false} : node
+  )) : doc.nodes;
+  apply({...doc, nodes, edges: [...doc.edges, ...edges]});
+}
+
+function isSelectedConnection(edge) {
+  return selection.has(edge.source) && selection.has(edge.target);
+}
+
+function disconnectSelection() {
+  // Keep links to topics outside the selection and undo the removal as one edit.
+  const edges = doc.edges.filter(edge => !isSelectedConnection(edge));
+  if (edges.length !== doc.edges.length) apply({...doc, edges});
 }
 
 function editTopic(id) {
@@ -515,6 +536,7 @@ function showTopicActions(id, x, y) {
   repaint();
   const multiple = selection.size > 1;
   for (const action of ["topic-edit", "topic-branch", "topic-attach"]) $(action).hidden = multiple;
+  $("topic-disconnect").hidden = !multiple || !doc.edges.some(isSelectedConnection);
   $("topic-delete").textContent = multiple ? `Delete ${selection.size} topics` : "Delete topic";
   topicActions.hidden = false;
   topicActions.style.left = Math.max(0, Math.min(x, window.innerWidth - topicActions.offsetWidth)) + "px";
@@ -553,6 +575,7 @@ topicActions.addEventListener("click", event => {
   if (button.id === "topic-edit") editTopic(selected);
   else if (button.id === "topic-delete") deleteTopic();
   else if (button.id === "topic-connect" && selection.size > 1) connectSelection();
+  else if (button.id === "topic-disconnect") disconnectSelection();
   else $(button.dataset.action).click();
 });
 
