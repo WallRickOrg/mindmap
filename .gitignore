@@ -1,0 +1,4 @@
+.env
+git_known_hosts
+__pycache__/
+data/

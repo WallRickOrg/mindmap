@@ -1,0 +1,19 @@
+services:
+  mindmap:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${MINDMAP_BIND:-127.0.0.1}:${MINDMAP_PORT:-8093}:8080"
+    environment:
+      MINDMAP_USER: ${MINDMAP_USER:?Set MINDMAP_USER in .env}
+      MINDMAP_PASSWORD_B64: ${MINDMAP_PASSWORD_B64:?Set MINDMAP_PASSWORD_B64 in .env}
+      MINDMAP_GIT_REMOTE: ${MINDMAP_GIT_REMOTE:-}
+      MINDMAP_GIT_SSH_KEY_B64: ${MINDMAP_GIT_SSH_KEY_B64:-}
+      MINDMAP_GIT_KNOWN_HOSTS: ${MINDMAP_GIT_KNOWN_HOSTS:-}
+    volumes:
+      - maps:/data
+    tmpfs:
+      - /run/mindmap:uid=10001,gid=10001,mode=0700
+volumes:
+  maps:
