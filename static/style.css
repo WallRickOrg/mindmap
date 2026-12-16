@@ -10,6 +10,10 @@ button:disabled { opacity: .45; cursor: default; }
 button.primary { background: #5941bb; border-color: #5941bb; color: white; }
 button.primary:hover { background: #49319f; }
 .sidebar { display: flex; flex-direction: column; padding: 20px 14px 14px; gap: 14px; background: #fff; border-right: 1px solid #e5e7f1; min-height: 0; }
+/* Remove the sidebar column at every viewport width when collapsed. */
+body.sidebar-collapsed { grid-template-columns: minmax(0, 1fr); }
+.sidebar[hidden] { display: none; }
+#sidebar-toggle { flex: none; width: 32px; padding-inline: 0; }
 .brand { font-size: 24px; font-weight: 750; letter-spacing: -.05em; margin: 0 4px 12px; }
 .brand span { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: #eee9ff; color: #5941bb; }
 .side-label { font-size: 10px; font-weight: 750; letter-spacing: .12em; color: #5c6279; margin: 12px 6px 0; }

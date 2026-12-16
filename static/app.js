@@ -505,6 +505,18 @@ viewport.addEventListener("drop", run(async event => {
   if (file) await attach(file, mapId, event.target.closest(".topic")?.dataset.id ?? null);
 }));
 
+// ResizeObserver redraws the wider canvas with the current map and zoom.
+$("sidebar-toggle").onclick = event => {
+  const collapsed = document.body.classList.toggle("sidebar-collapsed");
+  $("map-sidebar").hidden = collapsed;
+  const button = event.currentTarget;
+  const label = collapsed ? "Restore sidebar" : "Collapse sidebar";
+  button.textContent = collapsed ? "»" : "«";
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.setAttribute("aria-expanded", !collapsed);
+};
+
 $("new").onclick = run(() => swap(() => create({...empty(), nodes: [{
   id: newId(), x: 0, y: 0, text: "Central topic", fill: "#ded8ff", color: "#172033", shape: "round"
 }]})));
