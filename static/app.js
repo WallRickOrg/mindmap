@@ -8,6 +8,9 @@ const context = canvas.getContext("2d");
 const elements = new Map();
 const empty = () => ({version: 1, title: "Untitled map", nodes: [], edges: []});
 let doc = empty(), mapId, revision, list = [], selected, connecting;
+// Set iteration preserves the order used when connecting a group.
+const selection = new Set();
+const topicActions = $("topic-actions");
 let camera = {x: 0, y: 0, scale: 1};
 let undo = [], redo = [], graph, drag, editTarget, editEdge, switchBusy = false;
 let frame, saveTimer, pendingSave, generation = 0, saved = 0;
@@ -77,7 +80,8 @@ function drawList() {
 }
 function activate(value) {
   ({id: mapId, revision, map: doc} = value);
-  selected = null;
+  select(null);
+  topicActions.hidden = true;
   connecting = null;
   undo = [];
   redo = [];
@@ -94,6 +98,7 @@ async function open(id) {
 async function swap(task) {
   if (switchBusy) return;
   switchBusy = true;
+  topicActions.hidden = true;
   viewport.inert = true;
   $("title").disabled = true;
   try { await flush(); await task(); }
@@ -115,6 +120,13 @@ function apply(next, previous = doc) {
 }
 function changed() {
   graph = null;
+  // Restoring and undoing can remove topics that are still selected.
+  if (selection.size || connecting) {
+    graph = topology();
+    for (const id of selection) if (!graph.index.has(id)) selection.delete(id);
+    if (!selection.has(selected)) setPrimary([...selection].at(-1));
+    if (!graph.index.has(connecting)) connecting = null;
+  }
   if (document.activeElement !== $("title")) $("title").value = doc.title;
   scheduleSave();
   repaint();
@@ -131,7 +143,13 @@ function findNode(id) {
 function replaceNode(id, props) {
   apply({...doc, nodes: doc.nodes.map(node => node.id === id ? {...node, ...props} : node)});
 }
-function select(id) {
+function select(id, additive = false) {
+  if (!additive) selection.clear();
+  if (id && additive && selection.has(id)) selection.delete(id);
+  else if (id) selection.add(id);
+  setPrimary(selection.has(id) ? id : [...selection].at(-1));
+}
+function setPrimary(id) {
   selected = id;
   const node = findNode(id);
   if (node) for (const field of ["shape", "fill", "color"]) $(field).value = node[field];
@@ -250,7 +268,7 @@ function render() {
     const node = active(id);
     if (!node || node.x + 105 < left || node.x - 105 > right || node.y + 110 < top || node.y - 110 > bottom) continue;
     if (scale < .22) {
-      context.fillStyle = selected === id ? "#6949da" : node.fill;
+      context.fillStyle = selection.has(id) ? "#6949da" : node.fill;
       context.fillRect(node.x - 92, node.y - 32, 184, 64);
       continue;
     }
@@ -287,7 +305,7 @@ function render() {
         element.append(marker);
       }
     }
-    element.setAttribute("aria-pressed", id === selected);
+    element.setAttribute("aria-pressed", selection.has(id));
   }
   for (const [id, element] of elements) {
     if (!painted.has(id)) { element.remove(); elements.delete(id); }
@@ -303,6 +321,7 @@ function refreshTools() {
   for (const id of ["child", "connect", "toggle-branch"]) $(id).disabled = !node || switchBusy;
   $("toggle-branch").textContent = node?.collapsed ? "Expand" : "Collapse";
   $("connect").setAttribute("aria-pressed", Boolean(connecting));
+  $("disconnect").hidden = switchBusy || !canDisconnectSelection();
   $("undo").disabled = !undo.length || switchBusy;
   $("redo").disabled = !redo.length || switchBusy;
 }
@@ -344,13 +363,56 @@ function addTopic({parent, text = "New topic", image, edit = false} = {}) {
   if (edit) editTopic(node.id);
 }
 function deleteTopic() {
-  if (!selected) return;
-  const id = selected;
+  if (!selection.size) return;
+  const nodes = doc.nodes.filter(node => !selection.has(node.id));
+  const edges = doc.edges.filter(edge => !selection.has(edge.source) && !selection.has(edge.target));
   select(null);
   connecting = null;
-  apply({...doc, nodes: doc.nodes.filter(node => node.id !== id),
-         edges: doc.edges.filter(edge => edge.source !== id && edge.target !== id)});
+  apply({...doc, nodes, edges});
 }
+
+// Keep existing directions and labels, and expand sources so the requested
+// links are visible immediately, just as when adding a branch.
+function connectSelection() {
+  const ids = [...selection];
+  const existing = new Map(doc.edges.map(edge => [`${edge.source}:${edge.target}`, edge]));
+  const sources = new Set();
+  const edges = [];
+  for (let i = 1; i < ids.length; i++) {
+    const source = ids[i - 1], target = ids[i];
+    const link = existing.get(`${source}:${target}`) || existing.get(`${target}:${source}`);
+    sources.add(link?.source ?? source);
+    if (!link) edges.push({source, target, label: ""});
+  }
+  if (doc.edges.length + edges.length > 60000) {
+    status("This map already has too many connections to link the selection", true);
+    return;
+  }
+  const expand = doc.nodes.some(node => node.collapsed && sources.has(node.id));
+  if (!expand && !edges.length) {
+    status("The selected topics are already connected");
+    return;
+  }
+  const nodes = expand ? doc.nodes.map(node => (
+    node.collapsed && sources.has(node.id) ? {...node, collapsed: false} : node
+  )) : doc.nodes;
+  apply({...doc, nodes, edges: [...doc.edges, ...edges]});
+}
+
+function isSelectedConnection(edge) {
+  return selection.has(edge.source) && selection.has(edge.target);
+}
+
+function canDisconnectSelection() {
+  return selection.size > 1 && doc.edges.some(isSelectedConnection);
+}
+
+function disconnectSelection() {
+  // Keep links to topics outside the selection and undo the removal as one edit.
+  const edges = doc.edges.filter(edge => !isSelectedConnection(edge));
+  if (edges.length !== doc.edges.length) apply({...doc, edges});
+}
+
 function editTopic(id) {
   const node = findNode(id);
   if (!node) return;
@@ -413,6 +475,12 @@ viewport.addEventListener("pointerdown", event => {
     repaint();
     return;
   }
+  if (id && (event.ctrlKey || event.metaKey || event.shiftKey)) {
+    event.preventDefault();
+    select(id, true);
+    viewport.focus({preventScroll: true});
+    return;
+  }
   const node = findNode(id);
   if (id) select(id);
   else if (event.button === 0) { select(null); connecting = null; }
@@ -461,9 +529,63 @@ viewport.addEventListener("wheel", event => {
        event.clientX - rect.left, event.clientY - rect.top);
 }, {passive: false});
 layer.addEventListener("focusin", event => {
-  if (event.target.dataset.id) select(event.target.dataset.id);
+  if (event.target.dataset.id && !selection.has(event.target.dataset.id)) select(event.target.dataset.id);
 });
 new ResizeObserver(repaint).observe(viewport);
+
+// Keep the context actions in the viewport and retain a group when one of its
+// topics is right-clicked. Standard buttons provide keyboard navigation.
+function showTopicActions(id, x, y) {
+  if (!selection.has(id)) select(id);
+  connecting = null;
+  repaint();
+  const multiple = selection.size > 1;
+  for (const action of ["topic-edit", "topic-branch", "topic-attach"]) $(action).hidden = multiple;
+  $("topic-disconnect").hidden = !canDisconnectSelection();
+  $("topic-delete").textContent = multiple ? `Delete ${selection.size} topics` : "Delete topic";
+  topicActions.hidden = false;
+  topicActions.style.left = Math.max(0, Math.min(x, window.innerWidth - topicActions.offsetWidth)) + "px";
+  topicActions.style.top = Math.max(0, Math.min(y, window.innerHeight - topicActions.offsetHeight)) + "px";
+  topicActions.querySelector("button:not([hidden])").focus({preventScroll: true});
+}
+function closeTopicActions(returnFocus = false) {
+  topicActions.hidden = true;
+  if (returnFocus) viewport.focus({preventScroll: true});
+}
+viewport.addEventListener("contextmenu", event => {
+  const topic = event.target.closest(".topic");
+  if (!topic || switchBusy || drag) return;
+  event.preventDefault();
+  const rect = topic.getBoundingClientRect();
+  const keyboard = !event.button;
+  showTopicActions(topic.dataset.id, keyboard ? rect.left : event.clientX,
+                   keyboard ? rect.bottom : event.clientY);
+});
+document.addEventListener("pointerdown", event => {
+  if (!topicActions.hidden && !topicActions.contains(event.target)) closeTopicActions();
+});
+// Safari can blur the focused menu item when another button is pressed.
+// Keep focus until click runs so focusout cannot hide the action under the pointer.
+topicActions.addEventListener("mousedown", event => {
+  if (event.button === 0 && event.target.closest("button")) event.preventDefault();
+});
+topicActions.addEventListener("focusout", event => {
+  if (!topicActions.contains(event.relatedTarget)) closeTopicActions();
+});
+topicActions.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    event.stopPropagation();
+    closeTopicActions(true);
+  }
+});
+topicActions.addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  closeTopicActions(true);
+  if (button.id === "topic-edit") editTopic(selected);
+  else if (button.id === "topic-delete") deleteTopic();
+  else $(button.dataset.action).click();
+});
 
 // ClipboardEvent carries pasted content without browser clipboard permissions.
 async function attach(file, map = mapId, target = selected) {
@@ -524,10 +646,19 @@ $("save").onclick = run(flush);
 $("add").onclick = () => addTopic({edit: true});
 $("child").onclick = () => addTopic({parent: selected, edit: true});
 $("connect").onclick = () => {
+  // An existing selection supplies both endpoints. One topic still starts
+  // the original two-click workflow for adding or editing a labeled link.
+  if (selection.size > 1) {
+    connecting = null;
+    connectSelection();
+    repaint();
+    return;
+  }
   connecting = connecting ? null : selected;
   status(connecting ? "Select a second topic" : saved === generation ? "Saved" : "Unsaved");
   repaint();
 };
+$("disconnect").onclick = disconnectSelection;
 $("toggle-branch").onclick = () => {
   const node = findNode(selected);
   if (node) replaceNode(node.id, {collapsed: !node.collapsed});
@@ -680,7 +811,7 @@ $("push").onclick = versionTask(async () => {
   $("version-status").textContent = result.message;
 });
 document.addEventListener("keydown", event => {
-  if (!mapId || switchBusy || document.querySelector("dialog[open]")) return;
+  if (!mapId || switchBusy || !topicActions.hidden || document.querySelector("dialog[open]")) return;
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
     event.preventDefault();
     run(flush)();

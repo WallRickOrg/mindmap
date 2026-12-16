@@ -49,6 +49,7 @@
       <label>Fill <input id="fill" type="color" value="#ded8ff"></label>
       <label>Text <input id="color" type="color" value="#172033"></label>
       <button id="connect" aria-pressed="false">Connect</button>
+      <button id="disconnect" hidden>Disconnect</button>
       <button id="attach">Attach file</button>
       <button id="toggle-branch">Collapse</button>
       <button id="undo" title="Undo (Ctrl+Z)">↶</button>
@@ -66,6 +67,16 @@
     </div>
     <div class="hint">Drag canvas to pan · Scroll to zoom · Double-click a topic to edit · Paste text or images</div>
   </main>
+  <!-- Topic actions are positioned over the canvas so they can open near its edges. -->
+  <div id="topic-actions" role="group" aria-label="Topic actions" hidden>
+    <button type="button" id="topic-edit">Edit topic</button>
+    <button type="button" data-action="add">Add topic</button>
+    <button type="button" id="topic-branch" data-action="child">Add branch</button>
+    <button type="button" id="topic-connect" data-action="connect">Connect</button>
+    <button type="button" id="topic-disconnect" data-action="disconnect" hidden>Disconnect</button>
+    <button type="button" id="topic-attach" data-action="attach">Attach file</button>
+    <button type="button" id="topic-delete">Delete topic</button>
+  </div>
   <input id="json-file" type="file" accept=".json,application/json" hidden>
   <input id="attachment" type="file" accept="image/png,image/jpeg,image/gif,image/webp,text/plain,.md,.txt" hidden>
   <dialog id="editor">
