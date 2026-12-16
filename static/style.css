@@ -72,3 +72,8 @@ textarea, #message { width: 100%; border: 1px solid #dedfee; border-radius: 8px;
   .hint { display: none; }
   header, .tools { padding: 6px; }
 }
+
+/* Position the topic actions in screen coordinates, above the panning canvas. */
+#topic-actions { position: fixed; z-index: 4; min-width: 150px; max-height: 100dvh; overflow: auto; padding: 4px; background: white; border: 1px solid #e2e4ef; border-radius: 10px; box-shadow: 0 3px 16px #2525401f; }
+#topic-actions button:not([hidden]) { display: block; width: 100%; text-align: left; border-color: transparent; }
+#topic-actions #topic-delete { color: #ab284a; border-top-color: #e2e4ef; border-radius: 0 0 6px 6px; }
