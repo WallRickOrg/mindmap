@@ -296,9 +296,10 @@ function render() {
 }
 function refreshTools() {
   const node = graph.index.get(selected);
-  for (const id of ["add", "attach", "shape", "fill", "color", "export", "save", "history", "delete-map"]) {
+  for (const id of ["add", "attach", "shape", "fill", "color", "export", "save", "history", "delete-map", "map-options-toggle"]) {
     $(id).disabled = !mapId || switchBusy;
   }
+  if (!mapId || switchBusy) closeMapOptions();
   for (const id of ["child", "connect", "toggle-branch"]) $(id).disabled = !node || switchBusy;
   $("toggle-branch").textContent = node?.collapsed ? "Expand" : "Collapse";
   $("connect").setAttribute("aria-pressed", Boolean(connecting));
@@ -560,7 +561,43 @@ $("export").onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 3000);
 };
+// Use regular buttons and Tab navigation. Close the disclosure before running
+// an action so dialogs return focus to the header control.
+const mapOptions = $("map-options");
+const mapOptionsToggle = $("map-options-toggle");
+const mapOptionsPanel = $("map-options-panel");
+function closeMapOptions(restoreFocus = false) {
+  mapOptionsPanel.hidden = true;
+  mapOptionsToggle.setAttribute("aria-expanded", "false");
+  if (restoreFocus) mapOptionsToggle.focus();
+}
+mapOptionsToggle.onclick = () => {
+  if (!mapOptionsPanel.hidden) {
+    closeMapOptions();
+    return;
+  }
+  mapOptionsPanel.hidden = false;
+  mapOptionsToggle.setAttribute("aria-expanded", "true");
+};
+mapOptionsPanel.addEventListener("click", event => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+  closeMapOptions(true);
+  $(button.dataset.action).click();
+});
+mapOptions.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || mapOptionsPanel.hidden) return;
+  event.stopPropagation();
+  closeMapOptions(true);
+});
+mapOptions.addEventListener("focusout", event => {
+  if (!mapOptions.contains(event.relatedTarget)) closeMapOptions();
+});
+document.addEventListener("pointerdown", event => {
+  if (!mapOptions.contains(event.target)) closeMapOptions();
+});
 $("delete-map").onclick = run(() => {
+  closeMapOptions(true);
   if (!mapId || !confirm(`Delete “${doc.title}”?`)) return;
   return swap(async () => {
     await api(endpoint(), "DELETE", {revision});
