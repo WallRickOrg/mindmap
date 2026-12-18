@@ -14,6 +14,7 @@
 | MM-08 | Provide a three-dot header menu with save, export, history, and confirmed map deletion. | Merged PR #2. Check keyboard dismissal and both confirmation paths. |
 | MM-09 | Hide and restore the sidebar, give the canvas the full width when hidden, and preserve the current map and zoom. | Merged PR #4. Check desktop, narrow layout, and keyboard operation. |
 | MM-10 | Right-click topics for contextual actions. Select multiple topics with modifier clicks. Connect consecutive topics in selection order and show the lines. Disconnect removes links between selected topics while preserving links to unselected topics. Both actions are undoable. | Issue #5 completed by merged PR #6. Verified in Chromium and Linux WebKit. The user confirmed the fix in native Safari. Canvas checks exercised link visibility, undo/redo, and reload. |
+| MM-11 | Changing fill or text color applies to every selected topic in one undoable edit. Unselected topics, shapes, and connections retain their values. | Issue #9. Verified in Chromium and Linux WebKit with single and multiple selections, mixed starting fills, undo/redo, and saved map reload. Native Safari verification pending. |
 
 MM-10 rendering regression check: the canvas CSS bounds must match the topic viewport while its backing buffer follows display scale. Verified at 1× and 2×, including Connect, Disconnect, Undo, Redo, reload, and an unrelated line.
 
