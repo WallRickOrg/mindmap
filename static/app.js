@@ -136,6 +136,7 @@ function undoMove(from, to) {
   to.push(doc);
   doc = from.pop();
   changed();
+  setPrimary(selected);
 }
 function findNode(id) {
   return graph?.index.get(id) || doc.nodes.find(node => node.id === id);
@@ -675,9 +676,17 @@ $("title").oninput = () => {
   if (updateTitle) { apply(next); updateTitle = false; }
   else { doc = next; changed(); }
 };
-for (const field of ["shape", "fill", "color"]) {
+$("shape").onchange = () => {
+  if (selected && !switchBusy) replaceNode(selected, {shape: $("shape").value});
+};
+// Apply a color to every selected topic in a single document revision.
+for (const field of ["fill", "color"]) {
   $(field).onchange = () => {
-    if (selected && !switchBusy) replaceNode(selected, {[field]: $(field).value});
+    if (!selection.size || switchBusy) return;
+    const value = $(field).value;
+    if (!doc.nodes.some(node => selection.has(node.id) && node[field] !== value)) return;
+    apply({...doc, nodes: doc.nodes.map(node =>
+      selection.has(node.id) ? {...node, [field]: value} : node)});
   };
 }
 $("attach").onclick = () => $("attachment").click();
