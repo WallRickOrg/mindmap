@@ -49,3 +49,9 @@ python3 tui.py http://DOCKER_HOST_IP:8093 --user mindmap
 ```
 
 Enter your decoded password when prompted. The terminal uses an outline of the same map. It supports renaming maps, editing and adding topics or branches, deleting topics, manual saves, JSON import/export, and Git snapshots and restoration. Use the browser for canvas layout, styling, and image editing.
+
+## License and contributions
+
+Mindmap is available under the [MIT License](LICENSE). You can use, modify, and distribute it for commercial or noncommercial purposes. Include the copyright and permission notices in all copies or substantial portions of the software.
+
+Pull requests are welcome. Contributions are accepted under the same MIT License.
