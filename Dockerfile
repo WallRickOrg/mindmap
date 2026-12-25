@@ -4,7 +4,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends git openssh-cli
     && groupadd -g 10001 mindmap && useradd -u 10001 -g 10001 -m mindmap \
     && install -d -o mindmap -g mindmap /data
 WORKDIR /app
-COPY server.py .
+# Ship the MIT copyright and permission notices with the application.
+COPY server.py LICENSE .
 COPY static static
 USER mindmap
 EXPOSE 8080

@@ -21,3 +21,9 @@ MM-10 rendering regression check: the canvas CSS bounds must match the topic vie
 MM-10 action regression check: selecting two topics and choosing Connect from either toolbar or context menu draws the direct line immediately. Disconnect in either location removes it. Chromium verified both entry points, reload and undo/redo. Single-topic labeled link editing also passed.
 
 MM-10 focus regression check: pressing a context-menu button must allow its click to run even where buttons do not take focus. Verified failure before and success after the fix in Linux WebKit with focus loss simulated. Chromium passed. The user confirmed the fix in native Safari before merging.
+
+## Distribution requirements
+
+| ID | Requirement | Evidence and verification |
+| --- | --- | --- |
+| MM-12 | Distribute Mindmap under the [MIT License](LICENSE). Retain its copyright and permission notices in all copies or substantial portions of the software, including the Docker image. | Issue #11. Check the README license link and compare the image's `/app/LICENSE` with the repository's `LICENSE`. |
